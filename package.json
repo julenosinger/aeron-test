@@ -1,0 +1,21 @@
+{
+  "name": "aureon-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit --strict --allowJs --checkJs --target es2022 --module nodenext src/domain.mjs src/contracts.d.ts",
+    "lint": "eslint src/*.mjs scripts/*.mjs tests/*.mjs",
+    "build": "node scripts/build.mjs",
+    "pretest": "npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}
