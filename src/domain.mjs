@@ -3,13 +3,13 @@
 /** @typedef {{name:string, url:string}} RpcProvider */
 /** @typedef {{symbol:'USDC', address:string, decimals:6, source:string}} Erc20Metadata */
 /** @typedef {{name:string, id:number, gas:string, decimals:18, environment:Environment, rpc:string, explorer:string, docs:string, rpcProvider:string, fallback?:RpcProvider, usdc?:Erc20Metadata}} Chain */
-const arcUsdc = /** @type {const} */ ({
+const arcUsdc = Object.freeze(/** @type {const} */ ({
  symbol:'USDC', address:'0x3600000000000000000000000000000000000000', decimals:6,
  source:'https://docs.arc.io/arc/references/contract-addresses#usdc',
-});
+}));
 export const chainCapabilities = Object.freeze({
  chainId:'read-only', blockHeight:'read-only', nativeBalance:'on-request',
- erc20Balance:'unavailable', trading:'unavailable', signing:'unavailable',
+ erc20Balance:'verified-contracts-only', trading:'unavailable', signing:'unavailable',
 });
 const arc = 'https://docs.arc.io/arc/references/connect-to-arc';
 const hyper = 'https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm';
@@ -23,6 +23,11 @@ export const registry = [
   {name:'HyperEVM',id:998,gas:'HYPE',decimals:18,environment:'testnet',rpc:'https://rpc.hyperliquid-testnet.xyz/evm',explorer:'',docs:hyper,rpcProvider:'Hyperliquid'},
   {name:'Robinhood Chain',id:46630,gas:'ETH',decimals:18,environment:'testnet',rpc:'https://rpc.testnet.chain.robinhood.com',explorer:'https://explorer.testnet.chain.robinhood.com',docs:robin,rpcProvider:'Robinhood Chain'},
 ];
+for(const chain of registry) {
+ if(chain.fallback) Object.freeze(chain.fallback);
+ Object.freeze(chain);
+}
+Object.freeze(registry);
 /** @param {Environment} environment */
 export const networksFor = environment => registry.filter(network => network.environment === environment);
 export const providers = ['OpenAI GPT', 'Anthropic Claude', 'Circle Agent Stack'];

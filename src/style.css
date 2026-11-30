@@ -19,3 +19,5 @@ main{max-width:1600px;margin:auto;padding:24px 26px 32px}.heading{display:flex;a
 .verify-networks{font-size:13px;flex:none}
 .verify-networks[aria-disabled=true]{cursor:progress;color:var(--muted)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+.network-stale{color:var(--amber)}

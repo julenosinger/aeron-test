@@ -23,11 +23,11 @@ A aplicação é estática e modular, com verificações TypeScript estritas no 
 - [HyperEVM](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm) · 999 e 998. Gas em HYPE. HyperCore terá adaptador próprio.
 - [Robinhood Chain](https://docs.robinhood.com/chain/add-network-to-wallet/) · 4663 e 46630. Gas em ETH. O catálogo tokenizado depende de fontes, contratos e elegibilidade verificados.
 
-Os parâmetros e a interface ERC-20 de USDC em Arc foram conferidos na documentação oficial. A leitura de saldo nativo está disponível no módulo RPC mediante endereço explícito. A interface não solicita endereços e a leitura ERC-20 permanece indisponível.
+Os parâmetros e a interface ERC-20 de USDC em Arc foram conferidos na documentação oficial. A leitura de saldo nativo está disponível no módulo RPC mediante endereço explícito. A interface não solicita endereços. A leitura ERC-20 pelo módulo é restrita ao USDC documentado de Arc, com verificação de decimais e cabeçalho de bloco. Em Settings, escolha Português ou English.
 
 ## Verificação
 
-Com Node.js 22, execute `npm ci`, `npm run build`, `npm run typecheck`, `npm run lint` e `npm test`. O build gera as entradas estáticas para recarregar qualquer seção. A suíte determinística verifica as 27 rotas, preferências, isolamento de redes, validação JSON-RPC, timeout, fallback, concorrência, cache, limites, circuit breaker e precisão atômica. Execute `npm run test:rpc:live` separadamente para verificar os endpoints reais. O diagnóstico sai com código 1 se algum endpoint ficar sem verificação. Consulte o [relatório da fase](docs/phase-2-read-infrastructure.md).
+Com Node.js 22, execute `npm ci`, `npm run build`, `npm run typecheck`, `npm run lint` e `npm test`. O build gera as entradas estáticas para recarregar qualquer seção. A suíte determinística verifica as 27 rotas, preferências, isolamento de redes, validação JSON-RPC, timeout, fallback, concorrência, cache, limites, circuit breaker e precisão atômica. Execute `npm run test:rpc:live` separadamente para verificar os endpoints reais. O diagnóstico sai com código 1 se algum endpoint ficar sem verificação. Consulte o [relatório da Fase 2.2](docs/phase-2.2-rpc-integrity.md) e execute `npm run test:rpc:providers` para medir amostras dos primários e testar saldos de um endereço público de diagnóstico.
 
 ## Limitações e próxima fase
 

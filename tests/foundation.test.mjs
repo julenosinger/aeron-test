@@ -30,24 +30,30 @@ test('the static application renders every route with no transaction or signing 
  globalThis.document = {querySelector: () => root, documentElement: {dataset:{}}};
  globalThis.window = {addEventListener() {}};
  globalThis.localStorage = {getItem: () => null};
- for (const [path,title] of nav.flatMap(([, items]) => items)) {
-  globalThis.location = {pathname:'/'+path};
-  await import('../dist/app.mjs?route='+path);
-  assert.ok(root.innerHTML.includes('<h1>'+title+'</h1>'));
-  assert.ok(root.innerHTML.includes('Research Only'));
-  if(path==='overview') {
-   assert.match(root.innerHTML,/Exibir demonstração/);
-   assert.doesNotMatch(root.innerHTML,/124\.582,36/);
-  }
-  if (path==='autopilot') assert.match(root.innerHTML,/Autopilot desativado/);
-  if (path==='settings' || path==='on-chain') {
-   assert.match(root.innerHTML,/Network Information/);
-   assert.equal([...root.innerHTML.matchAll(/>Unverified</g)].length,3);
-   assert.doesNotMatch(root.innerHTML,/>Connected</);
+ for (const language of ['pt-BR','en']) {
+  globalThis.localStorage={getItem:key=>key==='aureon.v1.language'?language:key==='aureon.v1.theme'?'light':null};
+  for (const [path,title] of nav.flatMap(([, items]) => items)) {
+   globalThis.location = {pathname:'/'+path};
+   await import('../dist/app.mjs?route='+path+'&language='+language);
+   assert.equal(globalThis.document.documentElement.lang,language);
+   assert.equal(globalThis.document.documentElement.dataset.theme,'light');
+   assert.ok(root.innerHTML.includes('<h1>'+title+'</h1>'));
+   assert.ok(root.innerHTML.includes('Research Only'));
+   if(path==='overview') {
+    assert.match(root.innerHTML,language==='en'?/Show demo/:/Exibir demonstração/);
+    assert.doesNotMatch(root.innerHTML,/124[.,]582[.,]36/);
+   }
+   if (path==='autopilot') assert.match(root.innerHTML,language==='en'?/Autopilot is disabled/:/Autopilot desativado/);
+   if (path==='settings' || path==='on-chain') {
+    assert.match(root.innerHTML,/Network Information/);
+    assert.match(root.innerHTML,language==='en'?/Last successful check/:/Última verificação bem-sucedida/);
+    assert.equal([...root.innerHTML.matchAll(/>Unverified</g)].length,3);
+    assert.doesNotMatch(root.innerHTML,/>Connected</);
+   }
   }
  }
  assert.equal(agents.length,15);
- for (const file of ['app','rpc-read','network-status','domain']) {
+ for (const file of ['app','rpc-read','network-status','domain','erc20-abi','token-registry','read-adapters']) {
   const code = await readFile(new URL('../dist/'+file+'.mjs', import.meta.url),'utf8');
   assert.doesNotMatch(code,/(?:eth_send\w*|eth_sign\w*|personal_sign|wallet_requestPermissions|eth_requestAccounts|api[_-]?key)/i);
  }

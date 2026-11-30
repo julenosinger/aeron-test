@@ -11,3 +11,12 @@ export type Proposal = { id: string; version: string; expiresAt: string; quote: 
 export interface RiskEngine { evaluate(proposal: Proposal): Promise<{ allowed: boolean; reasons: string[] }> }
 export type OperationStatus = 'pending' | 'confirmed' | 'failed' | 'unknown';
 export interface ExecutionAdapter { status(environment: Environment, operationId: string): Promise<OperationStatus> }
+
+export type ReadAdapter = {
+  network: 'arc' | 'hyperevm' | 'robinhood';
+  environment: Environment;
+  chainId: number;
+  blockHeight(): Promise<bigint>;
+  nativeBalance(address: string): Promise<AtomicAmount>;
+  tokenBalance(contract: string, address: string): Promise<AtomicAmount>;
+};

@@ -8,7 +8,8 @@
     "lint": "eslint src/*.mjs scripts/*.mjs tests/*.mjs",
     "build": "node scripts/build.mjs",
     "pretest": "npm run build",
-    "test:rpc:live": "node scripts/check-rpc.mjs"
+    "test:rpc:live": "node scripts/check-rpc.mjs",
+    "test:rpc:providers": "node scripts/probe-providers.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
