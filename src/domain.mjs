@@ -1,17 +1,27 @@
 // @ts-check
 /** @typedef {'mainnet'|'testnet'} Environment */
-/** @typedef {{name:string, id:number, gas:string, decimals:18, environment:Environment, rpc:string, explorer:string, docs:string}} Chain */
+/** @typedef {{name:string, url:string}} RpcProvider */
+/** @typedef {{symbol:'USDC', address:string, decimals:6, source:string}} Erc20Metadata */
+/** @typedef {{name:string, id:number, gas:string, decimals:18, environment:Environment, rpc:string, explorer:string, docs:string, rpcProvider:string, fallback?:RpcProvider, usdc?:Erc20Metadata}} Chain */
+const arcUsdc = /** @type {const} */ ({
+ symbol:'USDC', address:'0x3600000000000000000000000000000000000000', decimals:6,
+ source:'https://docs.arc.io/arc/references/contract-addresses#usdc',
+});
+export const chainCapabilities = Object.freeze({
+ chainId:'read-only', blockHeight:'read-only', nativeBalance:'on-request',
+ erc20Balance:'unavailable', trading:'unavailable', signing:'unavailable',
+});
 const arc = 'https://docs.arc.io/arc/references/connect-to-arc';
 const hyper = 'https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm';
 const robin = 'https://docs.robinhood.com/chain/add-network-to-wallet/';
 /** @type {ReadonlyArray<Chain>} */
 export const registry = [
-  {name:'Arc',id:5042,gas:'USDC',decimals:18,environment:'mainnet',rpc:'https://rpc.mainnet.arc.io',explorer:'https://explorer.arc.io',docs:arc},
-  {name:'HyperEVM',id:999,gas:'HYPE',decimals:18,environment:'mainnet',rpc:'https://rpc.hyperliquid.xyz/evm',explorer:'https://hyperevmscan.io',docs:hyper},
-  {name:'Robinhood Chain',id:4663,gas:'ETH',decimals:18,environment:'mainnet',rpc:'https://rpc.mainnet.chain.robinhood.com',explorer:'https://robinhoodchain.blockscout.com',docs:robin},
-  {name:'Arc',id:5042002,gas:'USDC',decimals:18,environment:'testnet',rpc:'https://rpc.testnet.arc.io',explorer:'https://explorer.testnet.arc.io',docs:arc},
-  {name:'HyperEVM',id:998,gas:'HYPE',decimals:18,environment:'testnet',rpc:'https://rpc.hyperliquid-testnet.xyz/evm',explorer:'',docs:hyper},
-  {name:'Robinhood Chain',id:46630,gas:'ETH',decimals:18,environment:'testnet',rpc:'https://rpc.testnet.chain.robinhood.com',explorer:'https://explorer.testnet.chain.robinhood.com',docs:robin},
+  {name:'Arc',id:5042,gas:'USDC',decimals:18,environment:'mainnet',rpc:'https://rpc.mainnet.arc.io',explorer:'https://explorer.arc.io',docs:arc,rpcProvider:'Circle',fallback:{name:'dRPC',url:'https://rpc.drpc.mainnet.arc.io'},usdc:arcUsdc},
+  {name:'HyperEVM',id:999,gas:'HYPE',decimals:18,environment:'mainnet',rpc:'https://rpc.hyperliquid.xyz/evm',explorer:'https://hyperevmscan.io',docs:hyper,rpcProvider:'Hyperliquid'},
+  {name:'Robinhood Chain',id:4663,gas:'ETH',decimals:18,environment:'mainnet',rpc:'https://rpc.mainnet.chain.robinhood.com',explorer:'https://robinhoodchain.blockscout.com',docs:robin,rpcProvider:'Robinhood Chain'},
+  {name:'Arc',id:5042002,gas:'USDC',decimals:18,environment:'testnet',rpc:'https://rpc.testnet.arc.io',explorer:'https://explorer.testnet.arc.io',docs:arc,rpcProvider:'Circle',fallback:{name:'dRPC',url:'https://rpc.drpc.testnet.arc.io'},usdc:arcUsdc},
+  {name:'HyperEVM',id:998,gas:'HYPE',decimals:18,environment:'testnet',rpc:'https://rpc.hyperliquid-testnet.xyz/evm',explorer:'',docs:hyper,rpcProvider:'Hyperliquid'},
+  {name:'Robinhood Chain',id:46630,gas:'ETH',decimals:18,environment:'testnet',rpc:'https://rpc.testnet.chain.robinhood.com',explorer:'https://explorer.testnet.chain.robinhood.com',docs:robin,rpcProvider:'Robinhood Chain'},
 ];
 /** @param {Environment} environment */
 export const networksFor = environment => registry.filter(network => network.environment === environment);
@@ -33,6 +43,7 @@ export const agents = [
  ['Security & Compliance','Permissões, elegibilidade e contratos'],
  ['Performance Review','Avaliação retrospectiva de decisões'],
 ];
+/** @type {ReadonlyArray<[string, ReadonlyArray<[string, string, import('./icons.mjs').IconName]>]>} */
 export const nav = [
  ['Workspace',[['overview','Overview','grid'],['command-center','AI Command Center','spark'],['assistant','AI Assistant','chat']]],
  ['Intelligence',[['deep-research','Deep Research','search'],['market-radar','Market Radar','radar'],['rumor-intelligence','Rumor Intelligence','radio'],['on-chain','On-Chain Analytics','network'],['macro','Macro Intelligence','globe'],['opportunities','Opportunities','target']]],

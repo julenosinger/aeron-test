@@ -1,3 +1,4 @@
+/** @type {ReadonlyArray<[string,string,string,string,import('./icons.mjs').IconName]>} */
 export const metrics = [
  ['Patrimônio total','124.582,36','USDC','+2,84%','wallet'],
  ['Capital disponível','38.415,20','USDC','30,8% do patrimônio','layers'],
@@ -9,7 +10,7 @@ export const allocations = [
  ['HyperEVM','HYPE','28,6%','35.630,00','#35cbb5','≈'],
  ['Robinhood Chain','ETH','19,0%','23.672,36','#f3b464','R'],
 ];
-export const periods = ['24H','7D','30D','90D'];
+export const periods = /** @type {const} */ (['24H','7D','30D','90D']);
 export const history = [
  [32,27,35,37,34,43,38,52,50,52,61,57,68,70,65,75,83,78,87,85,93],
  [26,28,21,33,35,32,43,51,43,52,59,53,61,69,66,63,78,76,86,84,92],

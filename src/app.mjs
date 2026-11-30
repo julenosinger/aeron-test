@@ -1,37 +1,37 @@
-import {nav, networksFor, agents, providers} from './domain.mjs';
+import {nav, agents, providers} from './domain.mjs';
 import {metrics, allocations, periods, history} from './demo.mjs';
 import {icon} from './icons.mjs';
 
+import {get, put} from './preferences.mjs';
+import {networkCards, isCheckingNetworks, refreshNetworks} from './network-status.mjs';
+
 const root = document.querySelector('#app');
-const preferences = new Map();
-function get(key) {
- if (preferences.has(key)) return preferences.get(key);
- try { return localStorage.getItem('aureon.v1.' + key); }
- catch { return null; }
-}
-function put(key, value) {
- preferences.set(key, value);
- try { localStorage.setItem('aureon.v1.' + key, value); }
- catch { /* Keep the preference in memory when storage is unavailable. */ }
-}
+if (!root) throw new Error('Elemento raiz do app ausente.');
+/** @type {import('./domain.mjs').Environment} */
 let environment = get('environment') === 'testnet' ? 'testnet' : 'mainnet';
 let theme = get('theme') === 'light' ? 'light' : 'dark';
-let sample = get('sample') !== 'off';
+let sample = get('sample') === 'on';
 let compact = get('compact') === 'on';
-let period = periods.includes(get('period')) ? get('period') : '30D';
+let period = periods.find(value => value === get('period')) ?? '30D';
 let drawer = false;
-let drawerOpener;
+
 let message = '';
 const sections = new Map(nav.flatMap(([group, links]) => links.map(([path, title, glyph]) => [path,{group,title,glyph}])));
 const route = () => {
  const path = location.pathname.replace(/^\/+|\/+$/g,'');
  return sections.has(path) ? path : 'overview';
 };
+/** @param {string} page */
 const href = page => page === 'overview' ? '/' : '/' + page;
+/** @param {string} page @param {string} label */
 const link = (page, label) => '<a class="nav-action" data-page href="'+href(page)+'">'+label+'</a>';
+/** @param {string} action @param {string} label */
 const btn = (action,label,css='') => '<button type="button" class="'+css+'" data-action="'+action+'">'+label+'</button>';
+/** @param {string} name @param {string} body */
 const panel = (name, body, subtitle='', action='') => '<section class="card panel"><div class="panel-head"><div><h2>'+name+'</h2>'+(subtitle ? '<p class="panel-sub">'+subtitle+'</p>' : '')+'</div>'+action+'</div>'+body+'</section>';
+/** @param {string} copy */
 const empty = copy => '<div class="empty">'+copy+'</div>';
+/** @param {string} text */
 const badge = text => '<span class="tag">'+text+'</span>';
 
 function plot() {
@@ -39,6 +39,7 @@ function plot() {
  const values = history[periods.indexOf(period)];
  const points = values.map((value,index) => [51 + index* (573/(values.length-1)), 175 - value * 0.96]);
  const line = points.map(([x,y],index)=>(index?'L':'M')+x.toFixed(2)+' '+y).join(' ');
+ /** @type {[string,number][]} */
  const ticks = [['150k',35],['125k',70],['100k',105],['75k',140],['50k',175]];
  const labels = {'24H':['00h','06h','12h','18h','Agora'],'7D':['Seg','Ter','Qui','Sáb','Dom'],'30D':['01 nov','07 nov','14 nov','21 nov','28 nov'],'90D':['Set','20 set','Out','20 out','Nov']};
  return '<svg role="img" aria-label="Série ilustrativa de patrimônio em USDC" class="plot" viewBox="0 0 637 206"><defs><linearGradient id="chartFill" x2="0%" y2="100%"><stop stop-color="#746dff" stop-opacity=".29"/><stop offset="1" stop-color="#746dff" stop-opacity="0"/></linearGradient></defs>'+
@@ -61,13 +62,33 @@ function overview(){
  '<div class="columns">'+panel('Oportunidades recentes',empty('Nenhuma tese validada.'),'',link('opportunities','Ver oportunidades'))+panel('Calendário e alertas',empty('Nenhuma fonte de eventos conectada.'))+'</div>';
 }
 
-function networks(){
- return '<div class="plain-grid">'+networksFor(environment).map(n=>'<section class="card panel network-card"><div class="panel-head"><h2>'+n.name+'</h2>'+badge(n.name==='Arc'?'Rede principal':'EVM')+'</div><dl><dt>Chain ID</dt><dd>'+n.id+'</dd><dt>Gas</dt><dd>'+n.gas+'</dd><dt>Casas decimais</dt><dd>'+n.decimals+'</dd></dl><p>'+n.rpc+'</p><div class="row"><a class="nav-action" href="'+n.docs+'" target="_blank" rel="noopener noreferrer">Documentação</a>'+(n.explorer?'<a class="end nav-action" href="'+n.explorer+'" target="_blank" rel="noopener noreferrer">Explorer</a>':'')+'</div></section>').join('')+'</div>';
+function networkPanel() {
+ return panel('Network Information',
+  '<div data-network-cards>'+networkCards(environment)+'</div>'+
+  '<p data-network-announcement class="sr-only" role="status"></p>',
+  'Último resultado da verificação sob demanda',
+  '<button class="verify-networks" type="button" data-action="verify" aria-disabled="'+isCheckingNetworks(environment)+'">'+
+  (isCheckingNetworks(environment)?'Verificando…':'Verificar redes')+'</button>');
 }
+
+function updateNetworkPanel() {
+ const cards = root?.querySelector('[data-network-cards]');
+ const button = root?.querySelector('[data-action="verify"]');
+ const announcement = root?.querySelector('[data-network-announcement]');
+ const loading = isCheckingNetworks(environment);
+ if (cards) cards.innerHTML = networkCards(environment);
+ if (button) {
+  button.setAttribute('aria-disabled',String(loading));
+  button.textContent = loading?'Verificando…':'Verificar redes';
+ }
+ if (announcement) announcement.textContent = loading?'Verificação de redes em andamento.':'Verificação de redes concluída.';
+}
+
 function agentCards(){
  return '<div class="plain-grid">'+agents.map(([name,description],i)=>panel(name,
  '<p>'+description+'</p><div class="settings-line"><label for="provider-'+i+'">Provedor preferido</label><select id="provider-'+i+'" data-agent="'+i+'"><option value="">Selecionar</option>'+providers.map(provider=>'<option'+(get('agent.'+i)===provider?' selected':'')+'>'+provider+'</option>').join('')+'</select></div>', 'Integração pendente')).join('')+'</div>';
 }
+/** @type {Record<string,[string,string]>} */
 const modules = {
  'assistant':['Assistente financeiro','A conexão com um provedor de IA está pendente.'],
  'deep-research':['Investigações','Sem pesquisas executadas.'],
@@ -87,14 +108,16 @@ const modules = {
  'transactions':['Histórico financeiro','Nenhuma transação registrada.'],
  'audit':['Atividades','Nenhuma atividade de execução registrada. A auditoria persistente integra uma fase posterior.'],
 };
+/** @param {string} page */
 function body(page){
  if(page==='overview') return overview();
- if(page==='settings') return '<div class="stack">'+panel('Preferências','<div class="settings-line"><span>Tema</span>'+btn('theme',theme==='dark'?'Mudar para claro':'Mudar para escuro')+'</div><div class="settings-line"><span>Dados do Overview</span>'+btn('sample',sample?'Ocultar exemplos':'Exibir exemplos')+'</div><div class="settings-line"><span>Moeda de referência</span><strong>USDC</strong></div>')+panel('Registro de redes',networks(),environment==='mainnet'?'Mainnet · Configuração documentada':'Testnet · Configuração documentada')+'</div>';
+ if(page==='settings') return '<div class="stack">'+panel('Preferências','<div class="settings-line"><span>Tema</span>'+btn('theme',theme==='dark'?'Mudar para claro':'Mudar para escuro')+'</div><div class="settings-line"><span>Dados do Overview</span>'+btn('sample',sample?'Ocultar exemplos':'Exibir exemplos')+'</div><div class="settings-line"><span>Moeda de referência</span><strong>USDC</strong></div>')+networkPanel()+'</div>';
  if(page==='agents') return agentCards();
  if(page==='command-center') return '<div class="stack">'+panel('Pipeline de decisão','<div class="settings-line"><span>Pesquisa, verificação e análise</span>'+badge('Aguardando dados')+'</div><div class="settings-line"><span>Risco, autorização e simulação</span>'+badge('Integração pendente')+'</div><div class="settings-line"><span>Execução e reconciliação</span>'+badge('Desativado')+'</div>','0 agentes conectados',link('agents','Preferências dos agentes'))+agentCards()+'</div>';
  if(page==='risk') return panel('Controles operacionais','<div class="settings-line"><span>Modo atual</span>'+badge('Research Only')+'</div><div class="settings-line"><span>Ordens e assinaturas</span>'+badge('Indisponíveis')+'</div><div class="settings-line"><span>Autopilot</span>'+badge('Desativado')+'</div><p>Limites, autorizações e parada de emergência serão integrados ao motor de execução.</p>');
- if(['treasury','balance','cross-chain'].includes(page)) return '<div class="stack">'+panel('Arc · Centro financeiro',empty('Nenhuma carteira ou saldo conectado. Moeda de referência: USDC.'))+networks()+'</div>';
+ if(['treasury','balance','cross-chain'].includes(page)) return '<div class="stack">'+panel('Arc · Centro financeiro',empty('Nenhuma carteira ou saldo conectado. Moeda de referência: USDC.'))+networkCards(environment)+'</div>';
  if(page==='portfolio') return panel(sample?'Alocação demonstrativa':'Alocação por rede',allocation());
+ if(page==='on-chain') return '<div class="stack">'+networkPanel()+panel('Atividade on-chain',empty(modules['on-chain'][1]))+'</div>';
  if(page==='watchlist') return watchlist();
  const [title,copy] = modules[page];
  return panel(title,empty(copy));
@@ -110,19 +133,36 @@ function watchlist(){
 function render(){
  const page = route();
  const section = sections.get(page);
+ if (!section || !root) return;
  document.title = section.title + ' · AUREON AI';
  document.documentElement.dataset.theme = theme;
- root.innerHTML = '<div class="shell'+(compact?' collapsed':'')+(drawer?' drawer':'')+'"><button class="shade" tabindex="-1" data-action="menu" aria-label="Fechar menu"></button><aside class="sidebar" id="sidebar"><a href="/" data-page class="brand" aria-label="Aureon AI"><span class="logo">'+icon('logo')+'</span><span class="brand-text">AUREON <em>AI</em></span></a><nav aria-label="Navegação principal">'+nav.map(([title,items])=>'<div class="group"><div class="group-label">'+title+'</div>'+items.map(([path,label,glyph])=>'<a data-page class="nav-link" href="'+href(path)+'" title="'+label+'" '+(page===path?'aria-current="page"':'')+'>'+icon(glyph)+'<span class="nav-label">'+label+'</span></a>').join('')+'</div>').join('')+'</nav><div class="side-footer"><button data-action="collapse" aria-label="Recolher ou expandir menu">'+icon('panel')+'<span>Recolher menu</span></button></div></aside><div><header class="topbar"><div class="crumb"><button class="mobile-menu" data-action="menu" aria-label="Menu" aria-controls="sidebar" aria-expanded="'+drawer+'">'+icon('menu')+'</button>'+icon(section.glyph)+'<span>'+section.group+' /</span><b>'+section.title+'</b></div><div class="tools"><a class="mode" data-page href="/risk">Research Only</a><select id="environment" aria-label="Ambiente"><option value="mainnet"'+(environment==='mainnet'?' selected':'')+'>Mainnet</option><option value="testnet"'+(environment==='testnet'?' selected':'')+'>Testnet</option></select><button data-action="theme" aria-label="Alternar tema">'+icon(theme==='dark'?'sun':'moon')+'</button></div></header><main id="main" tabindex="-1"><div class="heading"><div><h1>'+section.title+'</h1><p>'+(page==='overview'?'Visão geral da inteligência financeira multichain':section.group+' · AUREON AI')+'</p></div>'+(page==='overview'?btn('sample',sample?'◈ Dados demonstrativos':'Exibir demonstração','demo-button'):'')+'</div>'+(message?'<div class="message" role="status">'+message+'</div>':'')+body(page)+'</main></div></div>';
+ root.innerHTML = '<div class="shell'+(compact?' collapsed':'')+(drawer?' drawer':'')+'"><button class="shade" tabindex="-1" data-action="menu" aria-label="Fechar menu"></button><aside class="sidebar" id="sidebar"'+(drawer?' role="dialog" aria-modal="true" aria-label="Menu principal"':'')+'><a href="/" data-page class="brand" aria-label="Aureon AI"><span class="logo">'+icon('logo')+'</span><span class="brand-text">AUREON <em>AI</em></span></a><nav aria-label="Navegação principal">'+nav.map(([title,items])=>'<div class="group"><div class="group-label">'+title+'</div>'+items.map(([path,label,glyph])=>'<a data-page class="nav-link" href="'+href(path)+'" title="'+label+'" '+(page===path?'aria-current="page"':'')+'>'+icon(glyph)+'<span class="nav-label">'+label+'</span></a>').join('')+'</div>').join('')+'</nav><div class="side-footer"><button data-action="collapse" aria-label="Recolher ou expandir menu">'+icon('panel')+'<span>Recolher menu</span></button></div></aside><div'+(drawer?' inert':'')+'><header class="topbar"><div class="crumb"><button class="mobile-menu" data-action="menu" aria-label="Menu" aria-controls="sidebar" aria-expanded="'+drawer+'">'+icon('menu')+'</button>'+icon(section.glyph)+'<span>'+section.group+' /</span><b>'+section.title+'</b></div><div class="tools"><a class="mode" data-page href="/risk">Research Only</a><select id="environment" aria-label="Ambiente"><option value="mainnet"'+(environment==='mainnet'?' selected':'')+'>Mainnet</option><option value="testnet"'+(environment==='testnet'?' selected':'')+'>Testnet</option></select><button data-action="theme" aria-label="Alternar tema">'+icon(theme==='dark'?'sun':'moon')+'</button></div></header><main id="main" tabindex="-1"><div class="heading"><div><h1>'+section.title+'</h1><p>'+(page==='overview'?'Visão geral da inteligência financeira multichain':section.group+' · AUREON AI')+'</p></div>'+(page==='overview'?btn('sample',sample?'◈ Dados demonstrativos':'Exibir demonstração','demo-button'):'')+'</div>'+(message?'<div class="message" role="status">'+message+'</div>':'')+body(page)+'</main></div></div>';
+}
+
+/** @param {string} selector */
+function focus(selector) {
+ const element = root?.querySelector(selector);
+ if (element instanceof HTMLElement) element.focus({preventScroll:true});
 }
 
 root.addEventListener('click',event=>{
- const anchor = event.target.closest('a[data-page]');
- if(anchor && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey){
+ const target = event.target;
+ if (!(target instanceof Element) || !(event instanceof MouseEvent)) return;
+ const anchor = target.closest('a[data-page]');
+ if(anchor instanceof HTMLAnchorElement && event.button===0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey){
   event.preventDefault(); historyApi(anchor.pathname); return;
  }
- const button = event.target.closest('button');
+ const button = target.closest('button');
  if(!button) return;
  const {action, period: selection,symbol} = button.dataset;
+ if (action==='verify') {
+  const selected = environment;
+  void refreshNetworks(selected,() => {
+   if (environment === selected) updateNetworkPanel();
+  });
+  return;
+ }
+ const previousDrawer = drawer;
  message = '';
  if(action==='theme'){theme=theme==='light'?'dark':'light';put('theme',theme);}
  if(action==='sample'){sample=!sample;put('sample',sample?'on':'off');}
@@ -130,46 +170,54 @@ root.addEventListener('click',event=>{
   if(drawer) drawer=false;
   else {compact=!compact;put('compact',compact?'on':'off');}
  }
- if(action==='menu'){drawer=!drawer;drawerOpener=drawer;}
- if(selection && periods.includes(selection)){period=selection;put('period',period);}
- if(symbols.includes(symbol)){
+ if(action==='menu') drawer=!drawer;
+ const selectedPeriod = periods.find(value => value === selection);
+ if(selectedPeriod){period=selectedPeriod;put('period',period);}
+ if(symbol && symbols.includes(symbol)){
   const key='watch.'+environment+'.'+symbol;
   put(key,get(key)==='on'?'off':'on');
  }
  render();
- if(drawer && action==='menu') root.querySelector('.sidebar a').focus();
- else if(drawerOpener && ['menu','collapse'].includes(action)){root.querySelector('.mobile-menu').focus();drawerOpener=false;}
+ if(drawer && action==='menu') focus('.sidebar a');
+ else if(previousDrawer && !drawer) focus('.mobile-menu');
  else {
   const key = action ? 'action' : selection ? 'period' : 'symbol';
   const value = action || selection || symbol;
-  if(value) [...root.querySelectorAll('button')].find(item=>item.dataset[key]===value)?.focus({preventScroll:true});
+  if(value) [...root.querySelectorAll('button')].find(item=>item.dataset[key]===value && item.parentElement?.className===button.parentElement?.className)?.focus({preventScroll:true});
  }
 });
 root.addEventListener('change',event=>{
  const select = event.target;
+ if (!(select instanceof HTMLSelectElement)) return;
  if(select.id==='environment'){
   environment = select.value==='testnet'?'testnet':'mainnet';
   put('environment',environment);
   message = 'Ambiente selecionado: '+(environment==='mainnet'?'Mainnet':'Testnet')+'.';
-  render();root.querySelector('#environment').focus();
+  render();focus('#environment');
  }
  if(select.dataset.agent!==undefined && (select.value===''||providers.includes(select.value))){
   put('agent.'+select.dataset.agent,select.value);
  }
 });
+/** @param {string} path */
 function historyApi(path){
  window.history.pushState(null,'',path);
- drawer=false;drawerOpener=false;message='';render();
+ drawer=false;message='';render();
  window.scrollTo(0,0);
- root.querySelector('main').focus({preventScroll:true});
+ focus('main');
 }
-window.addEventListener('popstate',()=>{drawer=false;message='';render();});
+window.addEventListener('popstate',()=>{drawer=false;message='';render();focus('main');});
+window.matchMedia?.('(max-width: 760px)').addEventListener('change',event=>{
+ if (!event.matches && drawer) {drawer=false;render();focus('main');}
+});
 window.addEventListener('keydown',event=>{
- if(event.key==='Escape' && drawer){drawer=false;drawerOpener=false;render();root.querySelector('.mobile-menu').focus();}
+ if(event.key==='Escape' && drawer){drawer=false;render();focus('.mobile-menu');}
  if(event.key==='Tab' && drawer){
   const links=[...root.querySelectorAll('.sidebar a,.sidebar button')];
-  if(event.shiftKey && document.activeElement===links[0]){event.preventDefault();links.at(-1).focus();}
-  if(!event.shiftKey && document.activeElement===links.at(-1)){event.preventDefault();links[0].focus();}
+  const first=links[0];
+  const last=links.at(-1);
+  if(event.shiftKey && document.activeElement===first && last instanceof HTMLElement){event.preventDefault();last.focus();}
+  if(!event.shiftKey && document.activeElement===last && first instanceof HTMLElement){event.preventDefault();first.focus();}
  }
 });
 render();

@@ -10,3 +10,12 @@ main{max-width:1600px;margin:auto;padding:24px 26px 32px}.heading{display:flex;a
 @media(max-width:920px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.amount{font-size:23px}}
 @media(max-width:760px){.shell,.shell.collapsed{display:block}.sidebar{display:none;position:fixed;z-index:5;width:min(82vw,260px);left:0;height:100dvh}.drawer .sidebar{display:flex}.drawer .shade{display:block;position:fixed;inset:0;border:0;border-radius:0;background:#0009;z-index:4}.mobile-menu{display:inline-grid;place-items:center}.collapsed .brand-text,.collapsed .nav-label,.collapsed .group-label,.collapsed .side-footer span{display:initial}.collapsed .group-label{display:block}.collapsed .nav-link{justify-content:flex-start}.topbar{height:57px;padding:0 12px}.crumb span,.crumb b{display:none}main{padding:17px 13px}.columns{grid-template-columns:1fr}.heading h1{font-size:24px}.heading p{font-size:13px}.panel{padding:14px}.mode{font-size:12px;padding-inline:6px}}
 @media(max-width:380px){.amount{font-size:19px}.amount small{display:block;margin-left:0}.heading{align-items:flex-start}.demo-button{white-space:normal}.topbar .mode{display:none}}
+
+.network-card h3{margin:0;font-size:16px}
+.network-card dl{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+.network-card dd{text-align:right;overflow-wrap:anywhere}
+.network-connected{color:var(--green)}
+.network-degraded,.network-offline{color:var(--amber)}
+.verify-networks{font-size:13px;flex:none}
+.verify-networks[aria-disabled=true]{cursor:progress;color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}

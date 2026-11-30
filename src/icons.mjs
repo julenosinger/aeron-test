@@ -23,6 +23,8 @@ const paths = {
  sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2m12-7a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
  moon:'M20 15A8 8 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z',
 };
+/** @typedef {keyof typeof paths} IconName */
+/** @param {IconName} name */
 export function icon(name) {
  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
 }

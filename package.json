@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "typecheck": "tsc --noEmit --strict --allowJs --checkJs --target es2022 --module nodenext src/domain.mjs src/contracts.d.ts",
+    "typecheck": "tsc --noEmit --strict --allowJs --checkJs --target es2022 --module nodenext src/*.mjs src/contracts.d.ts",
     "lint": "eslint src/*.mjs scripts/*.mjs tests/*.mjs",
     "build": "node scripts/build.mjs",
-    "pretest": "npm run build"
+    "pretest": "npm run build",
+    "test:rpc:live": "node scripts/check-rpc.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

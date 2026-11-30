@@ -1,6 +1,6 @@
 # AUREON AI
 
-Fase 1 do terminal de inteligência financeira. Abra o Overview para explorar a demonstração e use Settings para consultar os parâmetros de rede. O modo inicial é Research Only.
+Terminal de inteligência financeira em modo Research Only. A demonstração do Overview pode ser ativada explicitamente. Em Settings ou On-Chain Analytics, use **Verificar redes** para consultar a altura de bloco do ambiente selecionado.
 
 ## Arquitetura
 
@@ -23,17 +23,17 @@ A aplicação é estática e modular, com verificações TypeScript estritas no 
 - [HyperEVM](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm) · 999 e 998. Gas em HYPE. HyperCore terá adaptador próprio.
 - [Robinhood Chain](https://docs.robinhood.com/chain/add-network-to-wallet/) · 4663 e 46630. Gas em ETH. O catálogo tokenizado depende de fontes, contratos e elegibilidade verificados.
 
-Os parâmetros foram comparados com documentação oficial. A verificação operacional do RPC, de contratos, de saldos e de provedores pertence às integrações posteriores.
+Os parâmetros e a interface ERC-20 de USDC em Arc foram conferidos na documentação oficial. A leitura de saldo nativo está disponível no módulo RPC mediante endereço explícito. A interface não solicita endereços e a leitura ERC-20 permanece indisponível.
 
 ## Verificação
 
-Com Node.js 22, execute `npm ci`, `npm run build`, `npm run typecheck`, `npm run lint` e `npm test`. O build gera as entradas estáticas para recarregar qualquer seção. Os testes verificam a separação das redes, a renderização das 27 rotas e a ausência de chamadas de assinatura ou submissão no frontend.
+Com Node.js 22, execute `npm ci`, `npm run build`, `npm run typecheck`, `npm run lint` e `npm test`. O build gera as entradas estáticas para recarregar qualquer seção. A suíte determinística verifica as 27 rotas, preferências, isolamento de redes, validação JSON-RPC, timeout, fallback, concorrência, cache, limites, circuit breaker e precisão atômica. Execute `npm run test:rpc:live` separadamente para verificar os endpoints reais. O diagnóstico sai com código 1 se algum endpoint ficar sem verificação. Consulte o [relatório da fase](docs/phase-2-read-infrastructure.md).
 
 ## Limitações e próxima fase
 
 Os valores de patrimônio, a alocação e as pautas de exemplo são demonstrativos. Cotações, carteiras, Circle, GPT, Claude, execução, pesquisa em segundo plano e auditoria persistente dependem de serviços futuros. Negociação e Autopilot permanecem desativados.
 
-A Fase 2 implementa leituras RPC e verificação de chain ID, com limites de consulta, fallback, monitoramento de disponibilidade e expansão do registro para redes complementares. Leituras públicas devem ser tratadas como indisponíveis ou desatualizadas quando não houver resposta recente e válida.
+As leituras usam RPCs públicos via navegador. Latência, disponibilidade e política de CORS podem variar. Cada card mostra o resultado e o horário da última verificação manual. A próxima fase pode validar a confiabilidade dos endpoints e ampliar o catálogo somente com redes e provedores documentados.
 
 ## Deploy pelo GitHub
 
